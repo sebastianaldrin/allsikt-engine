@@ -1,0 +1,68 @@
+# Allsikt Engine — one-command local stack.
+#   docker compose up
+#
+# Brings up Postgres + Redis + Chroma. The SBERT service, workers, aggregator,
+# merger, and API are started by the `engine` container via start_system.py.
+#
+# For a $0 LLM, run Ollama on the host and set in .env:
+#   LLM_BASE_URL=http://host.docker.internal:11434/v1
+#   LLM_MODEL=qwen2.5:7b
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: allsikt
+      POSTGRES_PASSWORD: changeme
+      POSTGRES_DB: allsikt_engine
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U allsikt -d allsikt_engine"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  chroma:
+    image: chromadb/chroma:0.6.3
+    ports:
+      - "8012:8000"
+    volumes:
+      - chromadata:/chroma/chroma
+
+  engine:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      chroma:
+        condition: service_started
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://allsikt:changeme@postgres:5432/allsikt_engine
+      REDIS_URL: redis://redis:6379/0
+      REDIS_HOST: redis
+      CHROMA_HTTP_HOST: chroma
+      CHROMA_PORT: "8000"
+    ports:
+      - "5500:5500"   # API
+      - "8010:8010"   # SBERT
+    command: python start_system.py
+
+volumes:
+  pgdata:
+  chromadata:

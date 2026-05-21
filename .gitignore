@@ -1,0 +1,33 @@
+# ─── Secrets / config ───
+.env
+*.env
+!.env.example
+
+# ─── Python ───
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ─── Heavy / generated state ───
+vector_db/
+chroma/
+*.log
+logs/
+data/category_prototypes.json
+data/*.json
+!data/.gitkeep
+rss_archive/
+monitoring/
+
+# ─── Local config you supply ───
+sources.local.py
+config.local.py
+
+# ─── OS / editor ───
+.DS_Store
+.idea/
+.vscode/
+*.swp

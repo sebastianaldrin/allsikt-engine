@@ -1,0 +1,60 @@
+# Stack config — drives deterministic pre-LLM relevance scoring.
+#
+# Edit this to match what YOUR audience cares about. The engine boosts the
+# score of articles that mention `watch_list` / your stack terms, and sinks
+# articles that match `skip_list`. This is the cheap, deterministic layer that
+# runs before any LLM call.
+#
+# Reload: workers cache this at spawn — restart workers to pick up changes.
+
+# Tech your audience actively uses — matched articles get a relevance boost.
+primary_stack:
+  languages:
+    - python
+    - typescript
+    - go
+    - rust
+  frameworks:
+    - react
+    - next.js
+    - django
+    - fastapi
+  infra:
+    - kubernetes
+    - docker
+    - terraform
+    - aws
+    - cloudflare
+  data:
+    - postgres
+    - redis
+    - clickhouse
+  ai:
+    - openai
+    - anthropic
+    - claude
+    - llama
+
+# Things you're evaluating / curious about — small boost.
+watch_list:
+  - bun
+  - htmx
+  - duckdb
+  - sqlite
+
+# Actively uninteresting — soft skip (sinks to bottom, not removed).
+skip_list:
+  - crypto
+  - nft
+  - web3
+  - blockchain
+
+# Scoring weights for the deterministic pre-LLM pass.
+relevance_weights:
+  stack_match: 0.05      # per matched stack term (capped)
+  customer_match: 0.03          # per customer running mentioned tech (capped; needs customers.json, optional)
+  watch_list_match: 0.10        # if a watch-list item is mentioned
+  skip_list_match: -0.50        # soft skip — drops to bottom of sort
+  vendor_bias_penalty: -0.20    # vendor writing about its own product
+  freshness_24h: 0.10           # less than 24h old
+  freshness_7d: 0.05            # less than 7d old
